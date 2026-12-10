@@ -23,10 +23,6 @@
 	"envParams": {},         
 	"customLogs": "stdout",              
 	"initialDelaySeconds": 2,                  
-	"dataBaseName":"flask_demo",
-	"executeSQLs":[
-		"CREATE DATABASE IF NOT EXISTS flask_demo;",
-		"USE flask_demo;",
-		"CREATE TABLE IF NOT EXISTS `Counters` (`id` int(11) NOT NULL AUTO_INCREMENT, `count` int(11) NOT NULL DEFAULT 1, `createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, `updatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (`id`)) ENGINE = InnoDB DEFAULT CHARSET = utf8;"
-	]    
+	"dataBaseName":"toulian",
+	"executeSQLs":[]
 }

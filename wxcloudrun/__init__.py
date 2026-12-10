@@ -1,24 +1,46 @@
-from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
+from urllib.parse import quote_plus
+
 import pymysql
+from flask import Flask, jsonify
+from flask_sqlalchemy import SQLAlchemy
+
 import config
 
-# 因MySQLDB不支持Python3，使用pymysql扩展库代替MySQLDB库
 pymysql.install_as_MySQLdb()
 
-# 初始化web应用
 app = Flask(__name__, instance_relative_config=True)
-app.config['DEBUG'] = config.DEBUG
+app.config["DEBUG"] = config.DEBUG
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = config.SQLALCHEMY_ENGINE_OPTIONS
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 
-# 设定数据库链接
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql://{}:{}@{}/flask_demo'.format(config.username, config.password,
-                                                                             config.db_address)
+if config.DATABASE_URL:
+    database_uri = config.DATABASE_URL
+else:
+    database_uri = "mysql+pymysql://{}:{}@{}:{}/{}?charset=utf8mb4".format(
+        quote_plus(config.DB_USER),
+        quote_plus(config.DB_PASSWORD),
+        config.DB_HOST,
+        config.DB_PORT,
+        quote_plus(config.DB_NAME),
+    )
 
-# 初始化DB操作对象
+app.config["SQLALCHEMY_DATABASE_URI"] = database_uri
+app.json.ensure_ascii = False
+
 db = SQLAlchemy(app)
 
-# 加载控制器
-from wxcloudrun import views
+# Import models before creating tables.
+from wxcloudrun import model  # noqa: E402,F401
 
-# 加载配置
-app.config.from_object('config')
+if config.AUTO_CREATE_TABLES:
+    with app.app_context():
+        db.create_all()
+
+# Import routes after the extension is initialized.
+from wxcloudrun import views  # noqa: E402,F401
+
+
+@app.errorhandler(413)
+def payload_too_large(_error):
+    return jsonify({"code": 413, "errorMsg": "请求数据过大"}), 413
