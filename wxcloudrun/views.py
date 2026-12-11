@@ -108,7 +108,7 @@ def health():
         db_error = type(exc).__name__
     openid, _unionid = request_identity()
     return ok({
-        "version": "0.2.0",
+        "version": "1.0.0",
         "service": "toulian-api",
         "database": "ok" if db_ok else "error",
         "databaseError": db_error,
@@ -198,6 +198,38 @@ def update_me():
         db.session.rollback()
         return fail("这个偷练号已经被使用", 409)
     return ok({"user": serialize_user(user)})
+
+
+@app.delete("/api/me")
+def delete_me():
+    user, error = get_current_user_only()
+    if error:
+        return error
+
+    FriendRequest.query.filter(
+        or_(
+            FriendRequest.requester_id == user.id,
+            FriendRequest.recipient_id == user.id,
+        )
+    ).delete(synchronize_session=False)
+    Friendship.query.filter(
+        or_(
+            Friendship.user_low_id == user.id,
+            Friendship.user_high_id == user.id,
+        )
+    ).delete(synchronize_session=False)
+    UserBlock.query.filter(
+        or_(
+            UserBlock.blocker_id == user.id,
+            UserBlock.blocked_id == user.id,
+        )
+    ).delete(synchronize_session=False)
+    DailyRecord.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+    UserCustomData.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+    UserProfile.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+    db.session.delete(user)
+    db.session.commit()
+    return ok({"deleted": True})
 
 
 @app.get("/api/handles/check")

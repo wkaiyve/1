@@ -151,6 +151,15 @@ class ApiTestCase(unittest.TestCase):
         self.assertEqual(data["records"][today]["water"]["totalMl"], 300)
         self.assertEqual(len(data["customFoods"]), 1)
 
+    def test_delete_account(self):
+        self.create_user("user_one", "toulian_01", "阿偷")
+        deleted = self.client.delete("/api/me", headers=self.headers("user_one"))
+        self.assertEqual(deleted.status_code, 200)
+        self.assertTrue(deleted.get_json()["data"]["deleted"])
+        restored = self.client.get("/api/me", headers=self.headers("user_one"))
+        self.assertEqual(restored.status_code, 200)
+        self.assertTrue(restored.get_json()["data"]["needsSetup"])
+
 
 if __name__ == "__main__":
     unittest.main()

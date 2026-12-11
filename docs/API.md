@@ -25,6 +25,7 @@
 - `GET /api/health`：检查服务和数据库状态
 - `GET /api/me`：首次访问自动创建待完善用户
 - `PUT /api/me`：设置昵称、偷练号和个人资料
+- `DELETE /api/me`：注销当前云端账号并删除关联数据
 - `GET /api/handles/check?value=xxx`：检查偷练号是否可用
 
 偷练号规则：
