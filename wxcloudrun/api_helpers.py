@@ -7,10 +7,10 @@ from sqlalchemy.exc import IntegrityError
 
 import config
 from wxcloudrun import db
-from wxcloudrun.model import DailyRecord, User, UserCustomData, UserProfile
+from wxcloudrun.model import CustomTracker, DailyRecord, User, UserCustomData, UserProfile
 
 
-HANDLE_RE = re.compile(r"^[A-Za-z0-9_]{6,20}$")
+HANDLE_RE = re.compile(r"^[A-Za-z0-9_]{6,24}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -71,7 +71,7 @@ def normalize_handle(value):
 def validate_handle(value):
     text = str(value or "").strip()
     if not HANDLE_RE.fullmatch(text):
-        return "偷练号需为 6–20 位字母、数字或下划线"
+        return "偷练号需为 6–24 位字母、数字或下划线"
     return None
 
 
@@ -251,6 +251,9 @@ def get_sync_bundle(user_id):
         DailyRecord.record_date.asc()
     ).all()
     custom = get_custom_data(user_id)
+    trackers = CustomTracker.query.filter_by(user_id=user_id).order_by(
+        CustomTracker.sort_order.asc()
+    ).all()
     return {
         "schemaVersion": 1,
         "records": {
@@ -261,4 +264,19 @@ def get_sync_bundle(user_id):
         "customStrengthExercises": (custom.custom_strength if custom else []) or [],
         "customBodyParts": (custom.custom_body_parts if custom else []) or [],
         "adviceState": custom.advice_state if custom else None,
+        "customTrackers": [
+            {
+                "id": tracker.tracker_key,
+                "name": tracker.name,
+                "type": tracker.tracker_type,
+                "unit": tracker.unit or "",
+                "defaultValue": tracker.default_value,
+                "targetValue": tracker.target_value,
+                "logMode": tracker.log_mode,
+                "homeVisible": tracker.home_visible,
+                "sortOrder": tracker.sort_order,
+                "status": tracker.status,
+            }
+            for tracker in trackers
+        ],
     }

@@ -60,6 +60,12 @@ class ApiTestCase(unittest.TestCase):
         user = self.create_user("user_one", "toulian_01", "阿偷", "muscle")
         self.assertEqual(user["toulianId"], "toulian_01")
         self.assertEqual(user["profile"]["goal"], "muscle")
+        changed_handle = self.client.put(
+            "/api/me",
+            headers=self.headers("user_one"),
+            json={"toulianId": "toulian_02", "nickname": "阿偷"},
+        )
+        self.assertEqual(changed_handle.status_code, 409)
 
         self.create_user("user_two", "runner_02", "小跑")
         duplicate = self.client.put(
@@ -138,6 +144,20 @@ class ApiTestCase(unittest.TestCase):
             "recentFoods": ["rice"],
             "customStrengthExercises": [{"name": "自选动作", "bodyPartId": "other"}],
             "customBodyParts": [{"name": "小腿后侧"}],
+            "customTrackers": [
+                {
+                    "id": "tracker_vitamin_d",
+                    "name": "维生素 D",
+                    "type": "count",
+                    "unit": "粒",
+                    "defaultValue": 1,
+                    "targetValue": 1,
+                    "logMode": "target",
+                    "homeVisible": True,
+                    "sortOrder": 0,
+                    "status": "active",
+                }
+            ],
         }
         imported = self.client.post(
             "/api/import",
@@ -150,6 +170,8 @@ class ApiTestCase(unittest.TestCase):
         self.assertIn(today, data["records"])
         self.assertEqual(data["records"][today]["water"]["totalMl"], 300)
         self.assertEqual(len(data["customFoods"]), 1)
+        self.assertEqual(len(data["customTrackers"]), 1)
+        self.assertEqual(data["customTrackers"][0]["name"], "维生素 D")
 
     def test_delete_account(self):
         self.create_user("user_one", "toulian_01", "阿偷")

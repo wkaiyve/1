@@ -23,6 +23,7 @@ from wxcloudrun.api_helpers import (
 )
 from wxcloudrun.model import (
     Counters,
+    CustomTracker,
     DailyRecord,
     FriendRequest,
     Friendship,
@@ -72,6 +73,28 @@ def _apply_bundle(user, body, replace=False):
     )
     custom.advice_state = body.get("adviceState", custom.advice_state)
 
+    if "customTrackers" in body:
+        trackers = body.get("customTrackers") or []
+        if not isinstance(trackers, list) or len(trackers) > 50:
+            raise ValueError("自定义记录项目必须是不超过 50 项的列表")
+        CustomTracker.query.filter_by(user_id=user.id).delete()
+        for index, tracker in enumerate(trackers):
+            if not isinstance(tracker, dict) or not tracker.get("id") or not tracker.get("name"):
+                raise ValueError("自定义记录项目格式无效")
+            db.session.add(CustomTracker(
+                user_id=user.id,
+                tracker_key=str(tracker["id"])[:64],
+                name=str(tracker["name"])[:30],
+                tracker_type=str(tracker.get("type") or "count")[:20],
+                unit=str(tracker.get("unit") or "")[:12] or None,
+                default_value=tracker.get("defaultValue"),
+                target_value=tracker.get("targetValue"),
+                log_mode=str(tracker.get("logMode") or "as_needed")[:20],
+                home_visible=bool(tracker.get("homeVisible")),
+                sort_order=int(tracker.get("sortOrder", index)),
+                status=str(tracker.get("status") or "active")[:20],
+            ))
+
     imported_profile = body.get("profile")
     if isinstance(imported_profile, dict):
         profile = db.session.get(UserProfile, user.id)
@@ -108,7 +131,7 @@ def health():
         db_error = type(exc).__name__
     openid, _unionid = request_identity()
     return ok({
-        "version": "1.0.0",
+        "version": "1.1.0",
         "service": "toulian-api",
         "database": "ok" if db_ok else "error",
         "databaseError": db_error,
@@ -147,6 +170,8 @@ def update_me():
         return fail(nickname_error)
 
     normalized = normalize_handle(toulian_id)
+    if user.toulian_id_normalized and normalized != user.toulian_id_normalized:
+        return fail("偷练号创建后不能修改", 409)
     duplicate = User.query.filter(
         User.toulian_id_normalized == normalized,
         User.id != user.id,
@@ -225,6 +250,7 @@ def delete_me():
         )
     ).delete(synchronize_session=False)
     DailyRecord.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+    CustomTracker.query.filter_by(user_id=user.id).delete(synchronize_session=False)
     UserCustomData.query.filter_by(user_id=user.id).delete(synchronize_session=False)
     UserProfile.query.filter_by(user_id=user.id).delete(synchronize_session=False)
     db.session.delete(user)

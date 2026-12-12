@@ -119,6 +119,39 @@ class UserCustomData(db.Model):
     )
 
 
+class CustomTracker(db.Model):
+    __tablename__ = "tl_custom_trackers"
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "tracker_key", name="uq_tl_custom_tracker_key"),
+        db.Index("ix_tl_custom_tracker_user_status", "user_id", "status"),
+        TABLE_OPTIONS,
+    )
+
+    id = db.Column(ID_TYPE, primary_key=True, autoincrement=True)
+    user_id = db.Column(
+        ID_TYPE,
+        db.ForeignKey("tl_users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    tracker_key = db.Column(db.String(64), nullable=False)
+    name = db.Column(db.String(30), nullable=False)
+    tracker_type = db.Column(db.String(20), nullable=False)
+    unit = db.Column(db.String(12), nullable=True)
+    default_value = db.Column(db.Float, nullable=True)
+    target_value = db.Column(db.Float, nullable=True)
+    log_mode = db.Column(db.String(20), nullable=False, default="as_needed")
+    home_visible = db.Column(db.Boolean, nullable=False, default=False)
+    sort_order = db.Column(db.Integer, nullable=False, default=0)
+    status = db.Column(db.String(20), nullable=False, default="active")
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
 class FriendRequest(db.Model):
     __tablename__ = "tl_friend_requests"
     __table_args__ = (
