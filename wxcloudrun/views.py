@@ -91,7 +91,7 @@ def _apply_bundle(user, body, replace=False):
                 target_value=tracker.get("targetValue"),
                 log_mode=str(tracker.get("logMode") or "as_needed")[:20],
                 home_visible=bool(tracker.get("homeVisible")),
-                sort_order=int(tracker.get("sortOrder", index)),
+                sort_order=max(0, min(int(tracker.get("sortOrder", index) or index), 1000000)),
                 status=str(tracker.get("status") or "active")[:20],
             ))
 

@@ -166,7 +166,7 @@ class ApiTestCase(unittest.TestCase):
                     "targetValue": 1,
                     "logMode": "target",
                     "homeVisible": True,
-                    "sortOrder": 0,
+                    "sortOrder": 1797052002718,
                     "status": "active",
                 }
             ],
@@ -184,6 +184,7 @@ class ApiTestCase(unittest.TestCase):
         self.assertEqual(len(data["customFoods"]), 1)
         self.assertEqual(len(data["customTrackers"]), 1)
         self.assertEqual(data["customTrackers"][0]["name"], "维生素 D")
+        self.assertEqual(data["customTrackers"][0]["sortOrder"], 1000000)
 
     def test_delete_account(self):
         self.create_user("user_one", "toulian_01", "阿偷")
