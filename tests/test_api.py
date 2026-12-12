@@ -165,6 +165,7 @@ class ApiTestCase(unittest.TestCase):
                     "defaultValue": 1,
                     "targetValue": 1,
                     "logMode": "target",
+                    "colorKey": "orange",
                     "homeVisible": True,
                     "sortOrder": 1797052002718,
                     "status": "active",
@@ -184,6 +185,7 @@ class ApiTestCase(unittest.TestCase):
         self.assertEqual(len(data["customFoods"]), 1)
         self.assertEqual(len(data["customTrackers"]), 1)
         self.assertEqual(data["customTrackers"][0]["name"], "维生素 D")
+        self.assertEqual(data["customTrackers"][0]["colorKey"], "orange")
         self.assertEqual(data["customTrackers"][0]["sortOrder"], 1000000)
 
     def test_delete_account(self):

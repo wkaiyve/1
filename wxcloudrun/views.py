@@ -90,6 +90,7 @@ def _apply_bundle(user, body, replace=False):
                 default_value=tracker.get("defaultValue"),
                 target_value=tracker.get("targetValue"),
                 log_mode=str(tracker.get("logMode") or "as_needed")[:20],
+                color_key=str(tracker.get("colorKey") or "green")[:20],
                 home_visible=bool(tracker.get("homeVisible")),
                 sort_order=max(0, min(int(tracker.get("sortOrder", index) or index), 1000000)),
                 status=str(tracker.get("status") or "active")[:20],
@@ -131,7 +132,7 @@ def health():
         db_error = type(exc).__name__
     openid, _unionid = request_identity()
     return ok({
-        "version": "1.1.1",
+        "version": "1.1.2",
         "service": "toulian-api",
         "database": "ok" if db_ok else "error",
         "databaseError": db_error,

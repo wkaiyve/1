@@ -275,6 +275,7 @@ def get_sync_bundle(user_id):
                 "defaultValue": tracker.default_value,
                 "targetValue": tracker.target_value,
                 "logMode": tracker.log_mode,
+                "colorKey": tracker.color_key or "green",
                 "homeVisible": tracker.home_visible,
                 "sortOrder": tracker.sort_order,
                 "status": tracker.status,

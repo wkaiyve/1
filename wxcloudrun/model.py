@@ -140,6 +140,7 @@ class CustomTracker(db.Model):
     default_value = db.Column(db.Float, nullable=True)
     target_value = db.Column(db.Float, nullable=True)
     log_mode = db.Column(db.String(20), nullable=False, default="as_needed")
+    color_key = db.Column(db.String(20), nullable=True)
     home_visible = db.Column(db.Boolean, nullable=False, default=False)
     sort_order = db.Column(db.Integer, nullable=False, default=0)
     status = db.Column(db.String(20), nullable=False, default="active")
