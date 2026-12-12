@@ -10,7 +10,7 @@ from wxcloudrun import db
 from wxcloudrun.model import CustomTracker, DailyRecord, User, UserCustomData, UserProfile
 
 
-HANDLE_RE = re.compile(r"^[A-Za-z0-9_]{6,24}$")
+HANDLE_RE = re.compile(r"^[A-Za-z0-9_]{6,20}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -71,7 +71,9 @@ def normalize_handle(value):
 def validate_handle(value):
     text = str(value or "").strip()
     if not HANDLE_RE.fullmatch(text):
-        return "偷练号需为 6–24 位字母、数字或下划线"
+        return "偷练号需为 6–20 位字母、数字或下划线"
+    if not re.search(r"[A-Za-z]", text):
+        return "偷练号至少需要包含一个英文字母"
     return None
 
 

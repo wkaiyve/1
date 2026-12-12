@@ -170,7 +170,7 @@ def update_me():
         return fail(nickname_error)
 
     normalized = normalize_handle(toulian_id)
-    if user.toulian_id_normalized and normalized != user.toulian_id_normalized:
+    if user.toulian_id and toulian_id != user.toulian_id:
         return fail("偷练号创建后不能修改", 409)
     duplicate = User.query.filter(
         User.toulian_id_normalized == normalized,

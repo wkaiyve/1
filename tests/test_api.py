@@ -66,6 +66,18 @@ class ApiTestCase(unittest.TestCase):
             json={"toulianId": "toulian_02", "nickname": "阿偷"},
         )
         self.assertEqual(changed_handle.status_code, 409)
+        changed_case = self.client.put(
+            "/api/me",
+            headers=self.headers("user_one"),
+            json={"toulianId": "TOULIAN_01", "nickname": "阿偷"},
+        )
+        self.assertEqual(changed_case.status_code, 409)
+        invalid_handle = self.client.put(
+            "/api/me",
+            headers=self.headers("user_long"),
+            json={"toulianId": "123456789012345678901", "nickname": "过长"},
+        )
+        self.assertEqual(invalid_handle.status_code, 400)
 
         self.create_user("user_two", "runner_02", "小跑")
         duplicate = self.client.put(
