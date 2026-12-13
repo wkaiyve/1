@@ -132,7 +132,7 @@ def health():
         db_error = type(exc).__name__
     openid, _unionid = request_identity()
     return ok({
-        "version": "1.1.2",
+        "version": "1.1.3",
         "service": "toulian-api",
         "database": "ok" if db_ok else "error",
         "databaseError": db_error,

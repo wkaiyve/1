@@ -127,6 +127,7 @@ def has_effective_record(payload):
         return False
     water = payload.get("water") or {}
     period = payload.get("period") or {}
+    rest = payload.get("rest") or {}
     return bool(
         payload.get("training")
         or payload.get("meals")
@@ -134,6 +135,9 @@ def has_effective_record(payload):
         or (payload.get("body") and payload.get("body", {}).get("weight"))
         or NumberLike(water.get("totalMl")) > 0
         or period.get("active")
+        or (payload.get("sleep") and NumberLike(payload.get("sleep", {}).get("durationMinutes")) > 0)
+        or payload.get("customLogs")
+        or rest.get("active")
     )
 
 

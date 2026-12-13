@@ -54,6 +54,7 @@ class ApiTestCase(unittest.TestCase):
         data = response.get_json()["data"]
         self.assertEqual(data["database"], "ok")
         self.assertTrue(data["identityHeaderPresent"])
+        self.assertEqual(data["version"], "1.1.3")
 
         first = self.client.get("/api/me", headers=self.headers("user_one"))
         self.assertTrue(first.get_json()["data"]["needsSetup"])
@@ -111,6 +112,7 @@ class ApiTestCase(unittest.TestCase):
 
         today = date.today()
         yesterday = today - timedelta(days=1)
+        before_yesterday = today - timedelta(days=2)
         records = {
             today.isoformat(): {
                 "training": [{"minutes": 30}],
@@ -120,6 +122,11 @@ class ApiTestCase(unittest.TestCase):
             yesterday.isoformat(): {
                 "training": [{"minutes": 20}],
                 "water": {"totalMl": 800},
+            },
+            before_yesterday.isoformat(): {
+                "sleep": {"durationMinutes": 460},
+                "customLogs": [{"name": "维生素 D", "value": 1}],
+                "rest": {"active": True},
             },
         }
         saved = self.client.put(
@@ -137,7 +144,7 @@ class ApiTestCase(unittest.TestCase):
         summary = friends[0]["trainingSummary"]
         self.assertEqual(summary["weeklyTrainingDays"], 2)
         self.assertEqual(summary["weeklyTrainingMinutes"], 50)
-        self.assertEqual(summary["currentStreak"], 2)
+        self.assertEqual(summary["currentStreak"], 3)
         self.assertNotIn("period", summary)
         self.assertNotIn("meals", summary)
 
