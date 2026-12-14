@@ -16,7 +16,7 @@ from wxcloudrun.api_helpers import (
     request_identity,
     serialize_public_user,
     serialize_user,
-    training_summary,
+    training_summaries,
     upsert_records,
     validate_handle,
     validate_nickname,
@@ -132,7 +132,7 @@ def health():
         db_error = type(exc).__name__
     openid, _unionid = request_identity()
     return ok({
-        "version": "1.1.3",
+        "version": "1.1.4",
         "service": "toulian-api",
         "database": "ok" if db_ok else "error",
         "databaseError": db_error,
@@ -284,10 +284,11 @@ def list_friends():
         for item in friendships
     ]
     users = User.query.filter(User.id.in_(friend_ids)).all() if friend_ids else []
+    summaries = training_summaries(friend_ids)
     result = []
     for friend in users:
         item = serialize_public_user(friend)
-        item["trainingSummary"] = training_summary(friend.id)
+        item["trainingSummary"] = summaries[friend.id]
         result.append(item)
     result.sort(key=lambda item: ((item["nickname"] or ""), item["toulianId"] or ""))
     return ok({"friends": result})

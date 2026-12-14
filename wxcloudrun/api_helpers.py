@@ -1,4 +1,5 @@
 import re
+from collections import defaultdict
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -161,44 +162,56 @@ def training_minutes(payload):
     return total
 
 
-def training_summary(user_id):
+def _empty_training_summary():
+    return {
+        "todayTrained": False,
+        "weeklyTrainingDays": 0,
+        "weeklyTrainingMinutes": 0,
+        "currentStreak": 0,
+    }
+
+
+def training_summaries(user_ids):
+    unique_ids = list(dict.fromkeys(
+        int(user_id) for user_id in user_ids if user_id is not None
+    ))
+    result = {user_id: _empty_training_summary() for user_id in unique_ids}
+    if not unique_ids:
+        return result
+
     today = local_today()
     week_start = today - timedelta(days=today.weekday())
+    history_start = today - timedelta(days=366)
     records = DailyRecord.query.filter(
-        DailyRecord.user_id == user_id,
-        DailyRecord.record_date >= week_start,
+        DailyRecord.user_id.in_(unique_ids),
+        DailyRecord.record_date >= history_start,
         DailyRecord.record_date <= today,
-    ).all()
+    ).order_by(DailyRecord.user_id.asc(), DailyRecord.record_date.desc()).all()
 
-    training_days = 0
-    weekly_minutes = 0
-    today_trained = False
+    effective_dates = defaultdict(set)
     for record in records:
-        count = len(record.payload.get("training") or [])
-        if count:
-            training_days += 1
-            weekly_minutes += training_minutes(record.payload)
+        summary = result[record.user_id]
+        if has_effective_record(record.payload):
+            effective_dates[record.user_id].add(record.record_date)
+        if record.record_date < week_start:
+            continue
+        if record.payload.get("training"):
+            summary["weeklyTrainingDays"] += 1
+            summary["weeklyTrainingMinutes"] += training_minutes(record.payload)
             if record.record_date == today:
-                today_trained = True
+                summary["todayTrained"] = True
 
-    all_records = DailyRecord.query.filter_by(user_id=user_id).order_by(
-        DailyRecord.record_date.desc()
-    ).all()
-    effective_dates = {
-        record.record_date for record in all_records if has_effective_record(record.payload)
-    }
-    cursor = today if today in effective_dates else today - timedelta(days=1)
-    streak = 0
-    while cursor in effective_dates:
-        streak += 1
-        cursor -= timedelta(days=1)
+    for user_id, summary in result.items():
+        dates = effective_dates[user_id]
+        cursor = today if today in dates else today - timedelta(days=1)
+        while cursor in dates:
+            summary["currentStreak"] += 1
+            cursor -= timedelta(days=1)
+    return result
 
-    return {
-        "todayTrained": today_trained,
-        "weeklyTrainingDays": training_days,
-        "weeklyTrainingMinutes": weekly_minutes,
-        "currentStreak": streak,
-    }
+
+def training_summary(user_id):
+    return training_summaries([user_id])[user_id]
 
 
 def parse_record_date(value):

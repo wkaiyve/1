@@ -54,7 +54,7 @@ class ApiTestCase(unittest.TestCase):
         data = response.get_json()["data"]
         self.assertEqual(data["database"], "ok")
         self.assertTrue(data["identityHeaderPresent"])
-        self.assertEqual(data["version"], "1.1.3")
+        self.assertEqual(data["version"], "1.1.4")
 
         first = self.client.get("/api/me", headers=self.headers("user_one"))
         self.assertTrue(first.get_json()["data"]["needsSetup"])
@@ -91,6 +91,7 @@ class ApiTestCase(unittest.TestCase):
     def test_friend_request_and_private_training_summary(self):
         self.create_user("user_one", "toulian_01", "阿偷")
         self.create_user("user_two", "runner_02", "小跑")
+        self.create_user("user_three", "walker_03", "小走")
 
         friend_request = self.client.post(
             "/api/friend-requests",
@@ -109,6 +110,24 @@ class ApiTestCase(unittest.TestCase):
             headers=self.headers("user_two"),
         )
         self.assertEqual(accepted.status_code, 200)
+
+        third_request = self.client.post(
+            "/api/friend-requests",
+            headers=self.headers("user_three"),
+            json={"toulianId": "runner_02"},
+        )
+        self.assertEqual(third_request.status_code, 201)
+        third_requests = self.client.get(
+            "/api/friend-requests", headers=self.headers("user_two")
+        ).get_json()["data"]["incoming"]
+        third_request_id = next(
+            item["id"] for item in third_requests
+            if item["user"]["toulianId"] == "walker_03"
+        )
+        self.client.post(
+            f"/api/friend-requests/{third_request_id}/accept",
+            headers=self.headers("user_two"),
+        )
 
         today = date.today()
         yesterday = today - timedelta(days=1)
@@ -135,18 +154,35 @@ class ApiTestCase(unittest.TestCase):
             json={"records": records},
         )
         self.assertEqual(saved.status_code, 200, saved.get_json())
+        self.client.put(
+            "/api/records",
+            headers=self.headers("user_three"),
+            json={"records": {
+                today.isoformat(): {
+                    "training": [{"minutes": 10}],
+                    "sleep": {"durationMinutes": 420},
+                }
+            }},
+        )
 
         friends = self.client.get(
             "/api/friends", headers=self.headers("user_two")
         ).get_json()["data"]["friends"]
-        self.assertEqual(len(friends), 1)
-        self.assertEqual(friends[0]["nickname"], "阿偷")
-        summary = friends[0]["trainingSummary"]
-        self.assertEqual(summary["weeklyTrainingDays"], 2)
-        self.assertEqual(summary["weeklyTrainingMinutes"], 50)
+        self.assertEqual(len(friends), 2)
+        friend = next(item for item in friends if item["nickname"] == "阿偷")
+        summary = friend["trainingSummary"]
+        week_start = today - timedelta(days=today.weekday())
+        expected_week_days = 1 + (1 if yesterday >= week_start else 0)
+        expected_week_minutes = 30 + (20 if yesterday >= week_start else 0)
+        self.assertEqual(summary["weeklyTrainingDays"], expected_week_days)
+        self.assertEqual(summary["weeklyTrainingMinutes"], expected_week_minutes)
         self.assertEqual(summary["currentStreak"], 3)
         self.assertNotIn("period", summary)
         self.assertNotIn("meals", summary)
+        walker = next(item for item in friends if item["nickname"] == "小走")
+        self.assertEqual(walker["trainingSummary"]["weeklyTrainingDays"], 1)
+        self.assertEqual(walker["trainingSummary"]["weeklyTrainingMinutes"], 10)
+        self.assertEqual(walker["trainingSummary"]["currentStreak"], 1)
 
     def test_sync_and_import_bundle(self):
         self.create_user("user_one", "toulian_01", "阿偷")
