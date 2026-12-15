@@ -132,7 +132,7 @@ def health():
         db_error = type(exc).__name__
     openid, _unionid = request_identity()
     return ok({
-        "version": "1.1.4",
+        "version": "1.1.5",
         "service": "toulian-api",
         "database": "ok" if db_ok else "error",
         "databaseError": db_error,
@@ -271,11 +271,7 @@ def check_handle():
     return ok({"available": not exists})
 
 
-@app.get("/api/friends")
-def list_friends():
-    user, error = get_current_user_only()
-    if error:
-        return error
+def _friend_list_payload(user):
     friendships = Friendship.query.filter(
         or_(Friendship.user_low_id == user.id, Friendship.user_high_id == user.id)
     ).all()
@@ -291,7 +287,80 @@ def list_friends():
         item["trainingSummary"] = summaries[friend.id]
         result.append(item)
     result.sort(key=lambda item: ((item["nickname"] or ""), item["toulianId"] or ""))
-    return ok({"friends": result})
+    return result
+
+
+def _friend_request_payload(user):
+    incoming = FriendRequest.query.filter_by(
+        recipient_id=user.id, status="pending"
+    ).order_by(FriendRequest.created_at.desc()).all()
+    outgoing = FriendRequest.query.filter_by(
+        requester_id=user.id, status="pending"
+    ).order_by(FriendRequest.created_at.desc()).all()
+
+    incoming_users = {
+        item.id: item for item in User.query.filter(
+            User.id.in_([request.requester_id for request in incoming])
+        ).all()
+    } if incoming else {}
+    outgoing_users = {
+        item.id: item for item in User.query.filter(
+            User.id.in_([request.recipient_id for request in outgoing])
+        ).all()
+    } if outgoing else {}
+
+    return {
+        "incoming": [
+            {
+                "id": str(item.id),
+                "message": item.message,
+                "createdAt": item.created_at.isoformat() + "Z",
+                "user": serialize_public_user(incoming_users.get(item.requester_id)),
+            }
+            for item in incoming
+            if incoming_users.get(item.requester_id)
+        ],
+        "outgoing": [
+            {
+                "id": str(item.id),
+                "createdAt": item.created_at.isoformat() + "Z",
+                "user": serialize_public_user(outgoing_users.get(item.recipient_id)),
+            }
+            for item in outgoing
+            if outgoing_users.get(item.recipient_id)
+        ],
+    }
+
+
+@app.get("/api/friends")
+def list_friends():
+    user, error = get_current_user_only()
+    if error:
+        return error
+    return ok({"friends": _friend_list_payload(user)})
+
+
+@app.get("/api/friends/overview")
+def friends_overview():
+    user, error = get_current_user_only()
+    if error:
+        return error
+    needs_setup = user.status != "active"
+    if needs_setup:
+        return ok({
+            "user": serialize_user(user),
+            "needsSetup": True,
+            "friends": [],
+            "incoming": [],
+            "outgoing": [],
+        })
+    requests = _friend_request_payload(user)
+    return ok({
+        "user": serialize_user(user),
+        "needsSetup": False,
+        "friends": _friend_list_payload(user),
+        **requests,
+    })
 
 
 @app.post("/api/friend-requests")
@@ -344,45 +413,7 @@ def list_friend_requests():
     user, error = get_current_user_only()
     if error:
         return error
-    incoming = FriendRequest.query.filter_by(
-        recipient_id=user.id, status="pending"
-    ).order_by(FriendRequest.created_at.desc()).all()
-    outgoing = FriendRequest.query.filter_by(
-        requester_id=user.id, status="pending"
-    ).order_by(FriendRequest.created_at.desc()).all()
-
-    incoming_users = {
-        item.id: item for item in User.query.filter(
-            User.id.in_([request.requester_id for request in incoming])
-        ).all()
-    } if incoming else {}
-    outgoing_users = {
-        item.id: item for item in User.query.filter(
-            User.id.in_([request.recipient_id for request in outgoing])
-        ).all()
-    } if outgoing else {}
-
-    return ok({
-        "incoming": [
-            {
-                "id": str(item.id),
-                "message": item.message,
-                "createdAt": item.created_at.isoformat() + "Z",
-                "user": serialize_public_user(incoming_users.get(item.requester_id)),
-            }
-            for item in incoming
-            if incoming_users.get(item.requester_id)
-        ],
-        "outgoing": [
-            {
-                "id": str(item.id),
-                "createdAt": item.created_at.isoformat() + "Z",
-                "user": serialize_public_user(outgoing_users.get(item.recipient_id)),
-            }
-            for item in outgoing
-            if outgoing_users.get(item.recipient_id)
-        ],
-    })
+    return ok(_friend_request_payload(user))
 
 
 def _respond_to_request(request_id, user, status):

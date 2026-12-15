@@ -54,7 +54,7 @@ class ApiTestCase(unittest.TestCase):
         data = response.get_json()["data"]
         self.assertEqual(data["database"], "ok")
         self.assertTrue(data["identityHeaderPresent"])
-        self.assertEqual(data["version"], "1.1.4")
+        self.assertEqual(data["version"], "1.1.5")
 
         first = self.client.get("/api/me", headers=self.headers("user_one"))
         self.assertTrue(first.get_json()["data"]["needsSetup"])
@@ -183,6 +183,17 @@ class ApiTestCase(unittest.TestCase):
         self.assertEqual(walker["trainingSummary"]["weeklyTrainingDays"], 1)
         self.assertEqual(walker["trainingSummary"]["weeklyTrainingMinutes"], 10)
         self.assertEqual(walker["trainingSummary"]["currentStreak"], 1)
+
+        overview = self.client.get(
+            "/api/friends/overview", headers=self.headers("user_two")
+        )
+        self.assertEqual(overview.status_code, 200, overview.get_json())
+        overview_data = overview.get_json()["data"]
+        self.assertFalse(overview_data["needsSetup"])
+        self.assertEqual(overview_data["user"]["toulianId"], "runner_02")
+        self.assertEqual(len(overview_data["friends"]), 2)
+        self.assertIn("incoming", overview_data)
+        self.assertIn("outgoing", overview_data)
 
     def test_sync_and_import_bundle(self):
         self.create_user("user_one", "toulian_01", "阿偷")

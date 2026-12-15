@@ -38,6 +38,7 @@
 
 ## 好友
 
+- `GET /api/friends/overview`：一次返回当前账号、好友和好友申请，用于好友页快速加载
 - `GET /api/friends`：好友列表和训练摘要
 - `POST /api/friend-requests`：通过偷练号发送好友申请
 - `GET /api/friend-requests`：收到和发出的待处理申请
